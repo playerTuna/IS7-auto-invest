@@ -58,6 +58,7 @@ Tool tự động farm **Originium Ingots** (Prospective Investment System) tron
 - Có **2 trường hợp** tùy tiến độ nâng cấp Mechanist của tài khoản:
   1. **Đã mở khóa mốc nâng cấp (`Structural Principle`):**
      - Mô tả trong game: *"Once equipped, can move to **any node** (3x uses)"* (3 lượt dùng).
+     - Chỉ được mở khi bán đủ 10 **Part** hoặc **Artifact** tại cửa hàng của Mechanist hoặc Rogue Trader
      - Cho phép **nhảy thẳng 1 bước tới BẤT KỲ node nào** trên bản đồ Tầng 1, bỏ qua hoàn toàn mọi hàng rào node chiến đấu chắn đường.
   2. **Chưa mở khóa (`Standard Engine`):**
      - Chỉ cho phép di chuyển tự do trong **8 ô xung quanh** vị trí hiện tại.
