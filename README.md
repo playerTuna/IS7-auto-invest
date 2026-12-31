@@ -47,27 +47,6 @@ Tool tự động farm **Originium Ingots** (Prospective Investment System) tron
        [3] Test 1 Farm Cycle / Select Emulator
        [0] Exit
      ```
-
-### Cách 3: Dùng qua dòng lệnh (PowerShell / WSL / Linux)
-```bash
-# Mở menu tương tác (mặc định khi không truyền cờ)
-python main.py
-
-# Tự dò tất cả giả lập đang mở (giống MAA)
-python main.py --detect-adb
-
-# Kiểm tra kết nối + Check Screenshot (16:9, không đen, tốc độ ms) & mở ảnh xem thử
-python main.py --check-screenshot --open
-
-# Chạy farm vô hạn (hoặc giới hạn 1 vòng bằng --max-runs 1)
-python main.py --run
-python main.py --run --max-runs 1
-
-# Khi mở nhiều giả lập cùng lúc: chọn giả lập theo số thứ tự từ --detect-adb và lưu vào config.json
-python main.py --detect-adb --device-index 1 --save-adb
-```
-> Trên WSL/Linux, vẫn có thể dùng `./run.sh` hoặc `.venv/bin/python main.py ...`; tool tự nhận diện WSL để ép `RawWithGzip` + `AdbShell` khi gọi Windows `adb.exe`.
-
 ---
 
 ## Cơ chế `Structural Principle` & Chiến thuật nhảy thẳng vào Rogue Trader
