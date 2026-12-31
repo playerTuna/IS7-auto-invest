@@ -30,14 +30,8 @@ Tool tự động farm **Originium Ingots** (Prospective Investment System) tron
 2. Bật **ADB debugging** trong phần cài đặt giả lập (ví dụ LDPlayer: *Settings -> Other Settings -> ADB debugging -> Open local connection*).
 3. Mở game **Arknights (YoStarEN)**, vào chế độ IS7 (*The Black Flow*), đặt độ khó sẵn là **Security Clearance `MIN` (0)** (có thể đứng ở sảnh IS7 `EXPLORE` hoặc sảnh chính Home).
 
-### Cách 1: Dùng bản Release Portable `.exe`
-1. Tải **`IS7-Auto-Invest-win64.zip`** từ mục **Releases** trên GitHub và giải nén.
-2. Mở giả lập & vào game Arknights.
-3. Bấm đúp **`IS7-Auto-Invest.exe`**:
-   - Nhấn **`2`** nếu muốn chạy **Dò giả lập & Check Screenshot**.
-   - Nhấn **`Enter`** (hoặc **`1`**) để bắt đầu **Auto-Farm vô hạn** (`Ctrl+C` để dừng).
 
-### Cách 2: Tải Source code & bấm đúp `start_farm.bat`
+### Tải Source code & bấm đúp `start_farm.bat`
 1. Bấm **Code -> Download ZIP** (hoặc `git clone https://github.com/playerTuna/IS7-auto-invest.git`) và giải nén.
 2. Mở giả lập & vào game Arknights.
 3. Bấm đúp **`start_farm.bat`**:
