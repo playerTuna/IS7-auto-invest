@@ -268,7 +268,17 @@ def discover_adb_devices(
             seen.add(key)
             results.append(dev)
 
-    # 1. Explicit CLI or configured non-"auto" ADB path/address
+    # 1. Pre-query native MAA discovery so explicit config keeps Toolkit's optimal methods & extras
+    toolkit_raw = _safe_find(adb_finder, None)
+    toolkit_devices = [
+        _to_detected_device(raw_dev, adb_cfg, wsl, source="toolkit")
+        for raw_dev in toolkit_raw
+    ]
+    toolkit_by_key: dict[tuple[str, str], DetectedDevice] = {
+        (d.adb_path.lower(), d.address.lower()): d for d in toolkit_devices if d.adb_path and d.address
+    }
+
+    # 2. Explicit CLI or configured non-"auto" ADB path/address (placed first)
     raw_adb = cli_adb_path if not _is_auto_value(cli_adb_path) else adb_cfg.get("adb_path")
     raw_addr = cli_address if not _is_auto_value(cli_address) else adb_cfg.get("address")
 
@@ -281,31 +291,46 @@ def discover_adb_devices(
             )
         else:
             if not _is_auto_value(raw_addr):
-                sc, inp = _normalize_methods(
-                    resolved_adb,
-                    int(MaaAdbScreencapMethodEnum.Default),
-                    int(MaaAdbInputMethodEnum.Default),
-                    adb_cfg,
-                    wsl,
-                )
-                add_device(
-                    DetectedDevice(
-                        name=_guess_emulator_name(resolved_adb),
-                        adb_path=resolved_adb,
-                        address=str(raw_addr),
-                        screencap_methods=sc,
-                        input_methods=inp,
-                        config=dict(adb_cfg.get("config") or {}),
-                        source="explicit",
+                match_key = (resolved_adb.lower(), str(raw_addr).lower())
+                matched_tk = toolkit_by_key.get(match_key)
+                if matched_tk is not None:
+                    add_device(
+                        DetectedDevice(
+                            name=matched_tk.name,
+                            adb_path=matched_tk.adb_path,
+                            address=matched_tk.address,
+                            screencap_methods=matched_tk.screencap_methods,
+                            input_methods=matched_tk.input_methods,
+                            config=dict(matched_tk.config),
+                            source="explicit",
+                        )
                     )
-                )
+                else:
+                    sc, inp = _normalize_methods(
+                        resolved_adb,
+                        int(MaaAdbScreencapMethodEnum.Default),
+                        int(MaaAdbInputMethodEnum.Default),
+                        adb_cfg,
+                        wsl,
+                    )
+                    add_device(
+                        DetectedDevice(
+                            name=_guess_emulator_name(resolved_adb),
+                            adb_path=resolved_adb,
+                            address=str(raw_addr),
+                            screencap_methods=sc,
+                            input_methods=inp,
+                            config=dict(adb_cfg.get("config") or {}),
+                            source="explicit",
+                        )
+                    )
             else:
                 for raw_dev in _safe_find(adb_finder, resolved_adb):
                     add_device(_to_detected_device(raw_dev, adb_cfg, wsl, source="explicit_scan"))
 
-    # 2. Native MAA discovery (finds running LDPlayer/MuMu/BlueStacks/Nox/MEmu on Windows)
-    for raw_dev in _safe_find(adb_finder, None):
-        add_device(_to_detected_device(raw_dev, adb_cfg, wsl, source="toolkit"))
+    # 3. Remaining native MAA discovery devices (running LDPlayer/MuMu/BlueStacks/Nox/MEmu)
+    for dev in toolkit_devices:
+        add_device(dev)
 
     # 3. Fallback scan of configured fallback paths + common emulator folders (essential for WSL)
     if not results:
@@ -381,7 +406,7 @@ def select_device(
     devices: list[DetectedDevice],
     interactive: bool = False,
     device_index: int | None = None,
-    input_fn: Callable[[str], str] = input,
+    input_fn: Callable[[str], str] | None = None,
 ) -> DetectedDevice:
     if not devices:
         raise RuntimeError(
@@ -402,7 +427,8 @@ def select_device(
     print("\nDetected emulators / ADB devices:")
     for idx, dev in enumerate(devices, 1):
         print(f"  [{idx}] {dev.name} | address={dev.address} | adb={dev.adb_path}")
-    raw = input_fn(f"Select device [1-{len(devices)}] (Enter = 1): ").strip()
+    prompt_fn = input_fn or input
+    raw = prompt_fn(f"Select device [1-{len(devices)}] (Enter = 1): ").strip()
     if not raw:
         return devices[0]
     try:

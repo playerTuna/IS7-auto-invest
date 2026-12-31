@@ -15,11 +15,20 @@ if (-not (Test-Path $VenvPy)) {
     } else {
         python -m venv ".venv-win"
     }
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 Write-Host "[*] Installing runtime + PyInstaller dependencies..."
 & $VenvPy -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $VenvPy -m pip install -r requirements.txt pyinstaller
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$AgentBin = (& $VenvPy -c "import os; from maa.controller import AdbController; print(os.path.abspath(AdbController.AGENT_BINARY_PATH))").Trim()
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $AgentBin)) {
+    throw "Could not resolve MaaAgentBinary path via AdbController.AGENT_BINARY_PATH (got: '$AgentBin')"
+}
+Write-Host "[*] Found MaaAgentBinary at: $AgentBin"
 
 $DistDir = Join-Path $RepoRoot "dist\IS7-Auto-Invest"
 $ZipPath = Join-Path $RepoRoot "dist\IS7-Auto-Invest-win64.zip"
@@ -35,7 +44,14 @@ Write-Host "[*] Building IS7-Auto-Invest.exe (--onedir)..."
     --console `
     --name IS7-Auto-Invest `
     --collect-all maa `
+    --add-data "$AgentBin;MaaAgentBinary" `
     main.py
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$BundledAgent = Join-Path $DistDir "_internal\MaaAgentBinary"
+if (-not (Test-Path $BundledAgent)) {
+    throw "Expected MaaAgentBinary inside PyInstaller bundle at $BundledAgent, but it is missing!"
+}
 
 Write-Host "[*] Copying external resource/, config.json, and README.md..."
 Copy-Item -Recurse -Force (Join-Path $RepoRoot "resource") (Join-Path $DistDir "resource")

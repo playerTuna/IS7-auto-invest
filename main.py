@@ -233,6 +233,16 @@ def create_controller(
 
 
 def _screencap_method_name(method_val: int) -> str:
+    mask64 = 0xFFFFFFFFFFFFFFFF
+    v64 = int(method_val) & mask64
+    if v64 == 0:
+        return "Null"
+    if v64 == (int(MaaAdbScreencapMethodEnum.Default) & mask64):
+        return "Default"
+    if hasattr(MaaAdbScreencapMethodEnum, "All") and v64 == (int(MaaAdbScreencapMethodEnum.All) & mask64):
+        return "All"
+
+    flags: list[str] = []
     for attr in (
         "EmulatorExtras",
         "RawWithGzip",
@@ -241,10 +251,13 @@ def _screencap_method_name(method_val: int) -> str:
         "EncodeToFileAndPull",
         "MinicapDirect",
         "MinicapStream",
-        "Default",
     ):
-        if hasattr(MaaAdbScreencapMethodEnum, attr) and int(getattr(MaaAdbScreencapMethodEnum, attr)) == int(method_val):
-            return attr
+        if hasattr(MaaAdbScreencapMethodEnum, attr):
+            fval = int(getattr(MaaAdbScreencapMethodEnum, attr)) & mask64
+            if fval and (v64 & fval) == fval:
+                flags.append(attr)
+    if flags:
+        return "|".join(flags)
     return str(method_val)
 
 
@@ -432,8 +445,10 @@ def connect_controller(
         )
 
     ordered: list[DetectedDevice]
-    if device_index is not None or interactive:
-        chosen = select_device(devices, interactive=interactive, device_index=device_index)
+    if device_index is not None:
+        ordered = [select_device(devices, interactive=False, device_index=device_index)]
+    elif interactive:
+        chosen = select_device(devices, interactive=True)
         ordered = [chosen] + ([d for d in devices if d != chosen] if try_fallbacks else [])
     else:
         ordered = devices if try_fallbacks else devices[:1]
@@ -759,7 +774,10 @@ def cmd_menu(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
             run_args = argparse.Namespace(**vars(args))
             run_args.device_index = selected_index
             run_args.max_runs = args.max_runs
-            cmd_run(run_args, cfg)
+            try:
+                cmd_run(run_args, cfg)
+            except Exception as exc:
+                logger.error("Could not start farm run: %s", exc)
         elif choice == "2":
             chk_args = argparse.Namespace(**vars(args))
             chk_args.device_index = selected_index
@@ -778,15 +796,19 @@ def cmd_menu(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
                 test_args = argparse.Namespace(**vars(args))
                 test_args.device_index = selected_index
                 test_args.max_runs = 1
-                cmd_run(test_args, cfg)
+                try:
+                    cmd_run(test_args, cfg)
+                except Exception as exc:
+                    logger.error("Could not start test farm cycle: %s", exc)
             elif sub == "2":
                 if not devices:
                     print("No emulator detected. Start your emulator first, then retry.")
                     continue
                 try:
                     picked = select_device(devices, interactive=True)
-                    selected_index = devices.index(picked)
                     save_adb_to_config(args.config, picked)
+                    # Saved explicit device is placed at index 0 on the next discovery pass
+                    selected_index = 0
                     print(f"Saved {picked.name} ({picked.address}) to {args.config}.")
                 except ValueError as exc:
                     print(f"Selection error: {exc}")
@@ -979,6 +1001,8 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
             logger.error("Force exiting immediately.")
             sys.exit(130)
 
+    prev_sigint = signal.getsignal(signal.SIGINT)
+    prev_sigterm = signal.getsignal(signal.SIGTERM)
     signal.signal(signal.SIGINT, handle_sigint)
     signal.signal(signal.SIGTERM, handle_sigint)
 
@@ -1091,6 +1115,8 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
             # Free per-run Tasker node/recognition history so RAM stays flat during infinite runs
             tasker.clear_cache()
     finally:
+        signal.signal(signal.SIGINT, prev_sigint)
+        signal.signal(signal.SIGTERM, prev_sigterm)
         if tasker.running:
             tasker.post_stop().wait()
         logger.info(

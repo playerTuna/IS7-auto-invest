@@ -5,8 +5,9 @@ cd /d "%~dp0"
 
 set "VENV_DIR=%~dp0.venv-win"
 set "VENV_PY=%VENV_DIR%\Scripts\python.exe"
+set "DEPS_MARKER=%VENV_DIR%\.deps_ok"
 
-if exist "%VENV_PY%" goto :run
+if exist "%VENV_PY%" if exist "%DEPS_MARKER%" goto :run
 
 echo ============================================================
 echo   First-time Windows setup for IS7 Auto-Invest (No WSL)
@@ -26,9 +27,13 @@ if "%SYS_PY%"=="" (
     where winget >nul 2>&1
     if not errorlevel 1 (
         choice /C YN /M "Install Python 3.12 automatically via winget now"
-        if errorlevel 2 goto :no_python
+        if not "%ERRORLEVEL%"=="1" goto :no_python
         echo [*] Installing Python 3.12 via winget...
         winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
+        if errorlevel 1 (
+            echo [ERROR] winget installation failed or was cancelled.
+            goto :no_python
+        )
         echo.
         echo [OK] Python installed! Please close and double-click start_farm.bat again.
         pause
@@ -37,22 +42,25 @@ if "%SYS_PY%"=="" (
     goto :no_python
 )
 
-echo [*] Creating virtual environment in .venv-win ...
-%SYS_PY% -m venv "%VENV_DIR%"
-if errorlevel 1 (
-    echo [ERROR] Failed to create .venv-win.
-    pause
-    exit /b 1
+if not exist "%VENV_PY%" (
+    echo [*] Creating virtual environment in .venv-win ...
+    %SYS_PY% -m venv "%VENV_DIR%"
+    if errorlevel 1 (
+        echo [ERROR] Failed to create .venv-win.
+        pause
+        exit /b 1
+    )
 )
 
 echo [*] Installing dependencies (maafw==6.0.0, numpy) ...
 "%VENV_PY%" -m pip install --upgrade pip
 "%VENV_PY%" -m pip install -r "%~dp0requirements.txt"
 if errorlevel 1 (
-    echo [ERROR] Failed to install requirements.txt.
+    echo [ERROR] Failed to install requirements.txt. Check your internet connection and try again.
     pause
     exit /b 1
 )
+echo ok > "%DEPS_MARKER%"
 echo [OK] Setup complete!
 echo.
 

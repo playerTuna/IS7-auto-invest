@@ -127,6 +127,50 @@ class TestAdbDiscovery(unittest.TestCase):
             self.assertEqual(reset["adb"]["adb_path"], "auto")
             self.assertEqual(reset["adb"]["address"], "auto")
 
+    def test_explicit_config_preserves_toolkit_methods_and_extras(self) -> None:
+        from adb_discovery import discover_adb_devices
+
+        with tempfile.TemporaryDirectory() as td:
+            fake_adb = pathlib.Path(td) / "adb.exe"
+            fake_adb.write_bytes(b"")
+            adb_str = str(fake_adb)
+
+            tk_ld = SimpleNamespace(
+                name="LDPlayer",
+                adb_path=adb_str,
+                address="emulator-5554",
+                screencap_methods=int(MaaAdbScreencapMethodEnum.EmulatorExtras),
+                input_methods=int(MaaAdbInputMethodEnum.Maatouch),
+                config={"extras": {"ld": {"path": td}}},
+            )
+            tk_other = SimpleNamespace(
+                name="MuMu12",
+                adb_path=r"C:\MuMu\adb.exe",
+                address="127.0.0.1:16384",
+                screencap_methods=int(MaaAdbScreencapMethodEnum.Default),
+                input_methods=int(MaaAdbInputMethodEnum.Default),
+                config={},
+            )
+
+            devices = discover_adb_devices(
+                {
+                    "adb_path": adb_str,
+                    "address": "emulator-5554",
+                    "screencap_methods": "Default",
+                    "input_methods": "Default",
+                },
+                finder=lambda adb=None: [tk_other, tk_ld] if adb is None else [],
+                windows_mode=True,
+                wsl_mode=False,
+            )
+            self.assertEqual(len(devices), 2)
+            # Explicit device must stay first AND retain Toolkit's optimal methods & extras config
+            self.assertEqual(devices[0].address, "emulator-5554")
+            self.assertEqual(devices[0].name, "LDPlayer")
+            self.assertEqual(devices[0].screencap_methods, int(MaaAdbScreencapMethodEnum.EmulatorExtras))
+            self.assertEqual(devices[0].input_methods, int(MaaAdbInputMethodEnum.Maatouch))
+            self.assertEqual(devices[0].config, {"extras": {"ld": {"path": td}}})
+
 
 if __name__ == "__main__":
     unittest.main()
