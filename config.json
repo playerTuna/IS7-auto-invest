@@ -1,15 +1,11 @@
 {
   "adb": {
-    "adb_path": "/mnt/f/LDPlayer/LDPlayer14/adb.exe",
-    "address": "emulator-5554",
-    "fallback_windows_adb_paths": [
-      "/mnt/f/LDPlayer/LDPlayer14/adb.exe",
-      "/mnt/c/LDPlayer/LDPlayer9/adb.exe",
-      "/mnt/d/LDPlayer/LDPlayer9/adb.exe"
-    ],
+    "adb_path": "auto",
+    "address": "auto",
+    "fallback_windows_adb_paths": [],
     "default_port": 5555,
-    "screencap_methods": "RawWithGzip",
-    "input_methods": "AdbShell",
+    "screencap_methods": "Default",
+    "input_methods": "Default",
     "config": {}
   },
   "is7": {
@@ -35,6 +31,6 @@
     "debug_dir": "debug",
     "save_draw": false,
     "debug_mode": false,
-    "maa_install_dir": "/mnt/c/Users/votie/Downloads/MAA-v6.23.5-win-x64"
+    "maa_install_dir": ""
   }
 }
