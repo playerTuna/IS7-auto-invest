@@ -1,11 +1,20 @@
 # Python
 .venv/
+.venv-win/
 __pycache__/
 *.py[cod]
 *$py.class
 
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
 # Runtime logs & screenshots
 debug/
+
+# Agent scratch
+.superpowers/
 
 # Editor / OS
 .vscode/
