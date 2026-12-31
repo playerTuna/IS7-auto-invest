@@ -278,7 +278,6 @@ class IS7Floor1Navigator(CustomAction):
     ) -> list[tuple[int, int]]:
         """Pick the cleanest 0-combat route among the fixed Trader routes for this Floor 1 map."""
         plan = FLOOR1_TRADER_PLANS[map_id]
-        # With Structural Principle ('any_node'), teleport directly to fixed Rogue Trader(s) in 1 jump!
         if self.movement_mode == "any_node":
             return list(plan["trader_goals"])
 
@@ -300,7 +299,7 @@ class IS7Floor1Navigator(CustomAction):
                     if node.node_type == "shop":
                         score += 100
                     elif node.node_type in ("empty", "light"):
-                        score += 20  # Prefer zero-encounter pass-through tiles!
+                        score += 20
                     elif node.node_type == "mystery":
                         score += 5
             if valid and score > best_score:
@@ -377,7 +376,6 @@ class IS7Floor1Navigator(CustomAction):
         else:
             px, py = 640.0, 340.0
 
-        # Initialize map layout & fixed-Trader route on Jump #1
         if self.map_id is None:
             self.map_id = identify_floor1_map_by_start_x(px)
             self.current_grid = FLOOR1_TRADER_PLANS[self.map_id]["start"]
@@ -393,7 +391,6 @@ class IS7Floor1Navigator(CustomAction):
                 self.active_route,
             )
         elif self.last_player_pos is not None and self.pending_target_grid is not None:
-            # Advance grid position only if player actually moved
             moved_dist = math.hypot(px - self.last_player_pos[0], py - self.last_player_pos[1])
             if moved_dist > 55.0:
                 self.current_grid = self.pending_target_grid
@@ -430,7 +427,6 @@ class IS7Floor1Navigator(CustomAction):
         click_y: int | None = None
         target_label = "planned"
 
-        # Priority 1: Revealed Rogue Trader (`bf_node_shop.png`) — anywhere on map if 'any_node', else within 8-tile reach
         reach_shops = (
             shops
             if self.movement_mode == "any_node"
@@ -443,7 +439,6 @@ class IS7Floor1Navigator(CustomAction):
             self.pending_target_grid = None
             logger.info("[Navigator] Locking directly onto revealed Rogue Trader at (%d, %d)!", click_x, click_y)
 
-        # Priority 2: Follow the exact fixed-Trader route for this Floor 1 template
         if click_x is None and self.current_grid is not None and self.route_step_idx < len(self.active_route):
             nxt_r, nxt_c = self.active_route[self.route_step_idx]
             cur_r, cur_c = self.current_grid

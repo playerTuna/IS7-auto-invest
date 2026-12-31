@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""
-Arknights IS7 (BlackFlow - YoStarEN) Originium Ingot Auto-Farmer
-Pure-pixel (TemplateMatch-first) + Floor 1 3x5 graph BFS navigator.
-Built for MaaFramework v6.0.0 (maafw==6.0.0) running in WSL Ubuntu targeting LDPlayer on Windows.
-"""
+"""Arknights IS7 (BlackFlow - YoStarEN) Originium Ingot Auto-Farmer."""
 
 from __future__ import annotations
 
@@ -20,7 +16,8 @@ import sys
 import threading
 import time
 import zlib
-from typing import Any
+from dataclasses import dataclass, field
+from typing import Any, Callable
 
 import numpy as np
 from maa.context import Context, ContextEventSink
@@ -35,17 +32,26 @@ from maa.resource import Resource
 from maa.tasker import Tasker, TaskerEventSink
 from maa.toolkit import Toolkit
 
+from adb_discovery import (
+    DetectedDevice,
+    detect_windows_host_ip,
+    discover_adb_devices,
+    get_app_root,
+    is_windows,
+    is_wsl,
+    resolve_adb_enum,
+    save_adb_to_config,
+    select_device,
+)
 from is7_navigator import IS7Floor1Navigator, IS7NavResetAction, IS7SetMovementModeAction
 
-PROJECT_ROOT = pathlib.Path(__file__).resolve().parent
+PROJECT_ROOT = get_app_root(__file__)
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config.json"
 
 LOG_FORMAT = "%(asctime)s | %(levelname)-7s | %(message)s"
 DATE_FORMAT = "%H:%M:%S"
 logger = logging.getLogger("is7_farm")
 
-# Preset 1280x720 ROIs from MAA's BlackFlow.json for fast 1-command template capture
-# slot_name -> (filename, default_roi [x, y, w, h], description)
 CAPTURE_PRESETS: dict[str, tuple[str, tuple[int, int, int, int], str]] = {
     "start_explore": (
         "is7_start_explore.png",
@@ -175,29 +181,8 @@ def save_bgr_as_png(bgr_image: np.ndarray, output_path: pathlib.Path) -> None:
     output_path.write_bytes(png_bytes)
 
 
-def detect_windows_host_ip() -> str | None:
-    try:
-        out = subprocess.check_output(
-            ["ip", "route", "show", "default"], text=True, stderr=subprocess.DEVNULL
-        )
-        for line in out.splitlines():
-            parts = line.split()
-            if "via" in parts:
-                return parts[parts.index("via") + 1]
-    except Exception:
-        pass
-
-    resolv = pathlib.Path("/etc/resolv.conf")
-    if resolv.exists():
-        for line in resolv.read_text(encoding="utf-8", errors="ignore").splitlines():
-            line = line.strip()
-            if line.startswith("nameserver "):
-                return line.split()[1]
-    return None
-
-
 def resolve_adb_binary(configured_adb: str, fallback_paths: list[str]) -> str:
-    if configured_adb:
+    if configured_adb and configured_adb.strip().lower() != "auto":
         if os.path.isabs(configured_adb) and pathlib.Path(configured_adb).exists():
             return configured_adb
         found = shutil.which(configured_adb)
@@ -214,49 +199,6 @@ def resolve_adb_binary(configured_adb: str, fallback_paths: list[str]) -> str:
             return found
 
     return configured_adb or "adb"
-
-
-def resolve_adb_enum(enum_cls: Any, value: Any, default_val: Any) -> int:
-    if isinstance(value, int):
-        return value
-    if isinstance(value, str) and hasattr(enum_cls, value):
-        return int(getattr(enum_cls, value))
-    return int(default_val)
-
-
-def build_adb_candidates(
-    adb_cfg: dict[str, Any],
-    cli_adb_path: str | None = None,
-    cli_address: str | None = None,
-) -> list[tuple[str, str]]:
-    fallback_paths = adb_cfg.get("fallback_windows_adb_paths", [])
-    port = int(adb_cfg.get("default_port", 5555))
-    primary_adb = resolve_adb_binary(
-        cli_adb_path or adb_cfg.get("adb_path", "adb"), fallback_paths
-    )
-    primary_addr = cli_address or adb_cfg.get("address", f"127.0.0.1:{port}")
-
-    candidates: list[tuple[str, str]] = [(primary_adb, primary_addr)]
-
-    if not primary_adb.lower().endswith(".exe") and primary_addr.startswith(
-        ("127.0.0.1", "localhost")
-    ):
-        win_ip = detect_windows_host_ip()
-        if win_ip:
-            candidates.append((primary_adb, f"{win_ip}:{port}"))
-
-    for win_adb in fallback_paths:
-        if pathlib.Path(win_adb).exists():
-            candidates.append((win_adb, "emulator-5554"))
-            candidates.append((win_adb, f"127.0.0.1:{port}"))
-
-    seen: set[tuple[str, str]] = set()
-    unique: list[tuple[str, str]] = []
-    for item in candidates:
-        if item not in seen:
-            seen.add(item)
-            unique.append(item)
-    return unique
 
 
 def create_controller(
@@ -284,51 +226,254 @@ def create_controller(
     )
 
 
+def _screencap_method_name(method_val: int) -> str:
+    mask64 = 0xFFFFFFFFFFFFFFFF
+    v64 = int(method_val) & mask64
+    if v64 == 0:
+        return "Null"
+    if v64 == (int(MaaAdbScreencapMethodEnum.Default) & mask64):
+        return "Default"
+    if hasattr(MaaAdbScreencapMethodEnum, "All") and v64 == (int(MaaAdbScreencapMethodEnum.All) & mask64):
+        return "All"
+
+    flags: list[str] = []
+    for attr in (
+        "EmulatorExtras",
+        "RawWithGzip",
+        "RawByNetcat",
+        "Encode",
+        "EncodeToFileAndPull",
+        "MinicapDirect",
+        "MinicapStream",
+    ):
+        if hasattr(MaaAdbScreencapMethodEnum, attr):
+            fval = int(getattr(MaaAdbScreencapMethodEnum, attr)) & mask64
+            if fval and (v64 & fval) == fval:
+                flags.append(attr)
+    if flags:
+        return "|".join(flags)
+    return str(method_val)
+
+
+@dataclass
+class ScreenshotReport:
+    ok: bool
+    width: int
+    height: int
+    aspect_ratio: float
+    is_16_9: bool
+    mean_luminance: float
+    is_black: bool
+    elapsed_ms: float
+    method_name: str
+    warnings: list[str] = field(default_factory=list)
+
+
+def validate_screenshot(
+    img: np.ndarray | None,
+    elapsed_ms: float = 0.0,
+    method_name: str = "Default",
+) -> ScreenshotReport:
+    if img is None or not isinstance(img, np.ndarray) or img.size == 0 or img.ndim != 3:
+        return ScreenshotReport(
+            ok=False,
+            width=0,
+            height=0,
+            aspect_ratio=0.0,
+            is_16_9=False,
+            mean_luminance=0.0,
+            is_black=True,
+            elapsed_ms=elapsed_ms,
+            method_name=method_name,
+            warnings=["Captured screenshot is empty or invalid."],
+        )
+
+    height, width = int(img.shape[0]), int(img.shape[1])
+    aspect = (width / height) if height > 0 else 0.0
+    is_16_9 = abs(aspect - (16.0 / 9.0)) <= 0.03
+    mean_lum = float(img.mean())
+    is_black = mean_lum < 5.0
+    warnings: list[str] = []
+
+    if is_black:
+        warnings.append(
+            f"Captured frame appears black/blank (mean luminance={mean_lum:.2f} < 5.0)."
+        )
+    if not is_16_9:
+        warnings.append(
+            f"Aspect ratio {width}x{height} ({aspect:.2f}) is not 16:9; set emulator to 1280x720 (16:9) for accurate matching."
+        )
+
+    return ScreenshotReport(
+        ok=not is_black,
+        width=width,
+        height=height,
+        aspect_ratio=aspect,
+        is_16_9=is_16_9,
+        mean_luminance=mean_lum,
+        is_black=is_black,
+        elapsed_ms=elapsed_ms,
+        method_name=method_name,
+        warnings=warnings,
+    )
+
+
+def _pre_connect_if_network_adb(adb_path: str, address: str) -> None:
+    if not adb_path.lower().endswith(".exe") and ":" in address:
+        try:
+            subprocess.run(
+                [adb_path, "connect", address],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+        except Exception as exc:
+            logger.debug("Pre-connect `adb connect %s` skipped: %s", address, exc)
+
+
+def capture_with_fallback(
+    device: DetectedDevice,
+    adb_cfg: dict[str, Any],
+    controller_factory: Callable[[str, str, dict[str, Any]], Any] = create_controller,
+) -> tuple[Any, np.ndarray, ScreenshotReport]:
+    candidate_methods: list[tuple[str, int]] = [
+        (_screencap_method_name(device.screencap_methods), int(device.screencap_methods)),
+        ("RawWithGzip", int(MaaAdbScreencapMethodEnum.RawWithGzip)),
+        ("Encode", int(MaaAdbScreencapMethodEnum.Encode)),
+        ("RawByNetcat", int(MaaAdbScreencapMethodEnum.RawByNetcat)),
+    ]
+    seen_methods: set[int] = set()
+    ordered_methods: list[tuple[str, int]] = []
+    for label, m_val in candidate_methods:
+        if m_val not in seen_methods:
+            seen_methods.add(m_val)
+            ordered_methods.append((label, m_val))
+
+    last_ctrl: Any = None
+    last_img: np.ndarray | None = None
+    last_report: ScreenshotReport = validate_screenshot(None)
+
+    _pre_connect_if_network_adb(device.adb_path, device.address)
+
+    for method_name, method_val in ordered_methods:
+        merged_cfg = {
+            **adb_cfg,
+            "screencap_methods": method_val,
+            "input_methods": device.input_methods,
+            "config": device.config or adb_cfg.get("config") or {},
+        }
+        ctrl = controller_factory(device.adb_path, device.address, merged_cfg)
+        conn_job = ctrl.post_connection().wait()
+        if not (conn_job.succeeded and ctrl.connected):
+            logger.debug("Screencap method %s failed to connect.", method_name)
+            continue
+
+        t0 = time.perf_counter()
+        cap_job = ctrl.post_screencap().wait()
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        img = cap_job.get() if cap_job.succeeded else None
+        report = validate_screenshot(img, elapsed_ms=elapsed_ms, method_name=method_name)
+
+        last_ctrl, last_img, last_report = ctrl, img, report
+        if report.ok and img is not None:
+            return ctrl, img, report
+
+        logger.warning(
+            "Screencap via %s failed validation (%s); trying next fallback method...",
+            method_name,
+            "; ".join(report.warnings) or "empty frame",
+        )
+
+    return last_ctrl, (last_img if last_img is not None else np.zeros((0, 0, 3), dtype=np.uint8)), last_report
+
+
+def open_image_file(path: pathlib.Path) -> bool:
+    resolved = path.resolve()
+    try:
+        if is_windows():
+            os.startfile(str(resolved))  # type: ignore[attr-defined]
+            return True
+        if is_wsl():
+            win_path = subprocess.check_output(
+                ["wslpath", "-w", str(resolved)], text=True, stderr=subprocess.DEVNULL
+            ).strip()
+            subprocess.Popen(
+                ["explorer.exe", win_path],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return True
+        opener = shutil.which("xdg-open")
+        if opener:
+            subprocess.Popen([opener, str(resolved)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+    except Exception as exc:
+        logger.debug("Could not open image preview for %s: %s", resolved, exc)
+    return False
+
+
 def connect_controller(
     cfg: dict[str, Any],
     cli_adb_path: str | None = None,
     cli_address: str | None = None,
     try_fallbacks: bool = True,
+    device_index: int | None = None,
+    interactive: bool = False,
 ) -> tuple[AdbController, str, str]:
     adb_cfg = cfg.get("adb", {})
-    candidates = build_adb_candidates(adb_cfg, cli_adb_path, cli_address)
-    if not try_fallbacks:
-        candidates = candidates[:1]
+    devices = discover_adb_devices(adb_cfg, cli_adb_path=cli_adb_path, cli_address=cli_address)
+    if not devices:
+        raise RuntimeError(
+            "Could not detect any running Android emulator / ADB device.\n"
+            "Tips:\n"
+            "  1. Start LDPlayer / MuMu / BlueStacks and enable ADB debugging in emulator settings.\n"
+            "  2. Run `--detect-adb` or pass `--adb-path` and `--address` manually."
+        )
+
+    ordered: list[DetectedDevice]
+    if device_index is not None:
+        ordered = [select_device(devices, interactive=False, device_index=device_index)]
+    elif interactive:
+        chosen = select_device(devices, interactive=True)
+        ordered = [chosen] + ([d for d in devices if d != chosen] if try_fallbacks else [])
+    else:
+        ordered = devices if try_fallbacks else devices[:1]
 
     last_err = "Unknown connection error"
-    for adb_path, address in candidates:
-        logger.info("Trying ADB connection: adb_path=%s | address=%s", adb_path, address)
-        if not adb_path.lower().endswith(".exe") and ":" in address:
-            try:
-                subprocess.run(
-                    [adb_path, "connect", address],
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    timeout=5,
-                    check=False,
-                )
-            except Exception as exc:
-                logger.debug("Pre-connect `adb connect %s` skipped: %s", address, exc)
-
-        controller = create_controller(adb_path, address, adb_cfg)
+    for dev in ordered:
+        logger.info(
+            "Trying ADB connection: name=%s | adb_path=%s | address=%s",
+            dev.name,
+            dev.adb_path,
+            dev.address,
+        )
+        _pre_connect_if_network_adb(dev.adb_path, dev.address)
+        dev_adb_cfg = {
+            **adb_cfg,
+            "screencap_methods": dev.screencap_methods,
+            "input_methods": dev.input_methods,
+            "config": dev.config or adb_cfg.get("config") or {},
+        }
+        controller = create_controller(dev.adb_path, dev.address, dev_adb_cfg)
         job = controller.post_connection().wait()
         if job.succeeded and controller.connected:
             logger.info(
-                "Connected to LDPlayer! uuid=%s | resolution=%s",
+                "Connected to %s! uuid=%s | resolution=%s",
+                dev.name,
                 controller.uuid,
                 controller.resolution,
             )
-            return controller, adb_path, address
-        last_err = f"Failed to connect via {adb_path} -> {address}"
+            return controller, dev.adb_path, dev.address
+        last_err = f"Failed to connect via {dev.adb_path} -> {dev.address}"
         logger.warning("%s", last_err)
 
     raise RuntimeError(
-        f"Could not connect to LDPlayer via ADB. Last error: {last_err}\n"
+        f"Could not connect to emulator via ADB. Last error: {last_err}\n"
         "Tips:\n"
-        "  1. Enable ADB debugging in LDPlayer Settings -> Other Settings -> ADB debugging.\n"
-        "  2. Set adb.adb_path='/mnt/c/LDPlayer/LDPlayer9/adb.exe' and address='emulator-5554',\n"
-        "     OR use Linux adb with your Windows host IP (e.g. '<windows_ip>:5555')."
+        "  1. Enable ADB debugging in LDPlayer / MuMu / BlueStacks settings.\n"
+        "  2. Run `--check-screenshot` to verify emulator detection and screencap."
     )
 
 
@@ -391,12 +536,6 @@ def parse_roi_arg(raw_roi: str) -> tuple[int, int, int, int]:
 
 
 def is_arknights_foreground(controller: Any, package: str = "com.YoStarEN.Arknights") -> bool:
-    """
-    Check via ADB shell whether Arknights is currently the active foreground app.
-    Uses `dumpsys window` first; falls back to `pidof` if dumpsys returns empty
-    output or only transient null focus (`mCurrentFocus=null`).
-    Returns False if the game has crashed or exited to the Android launcher.
-    """
     try:
         job = controller.post_shell(
             "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", timeout=5000
@@ -427,11 +566,6 @@ def should_stop_after_recovery(
     max_recovery_attempts: int,
     recovered: bool,
 ) -> bool:
-    """
-    Decide whether the farming loop must stop after a failed farm run + recovery attempt.
-    `consecutive_failures` is ONLY reset when a farm run succeeds, so repeated recovery
-    successes without a succeeding farm run still hit the failure cap instead of looping forever.
-    """
     if consecutive_failures > max_recovery_attempts:
         return True
     return (not recovered) and (consecutive_failures >= max_recovery_attempts)
@@ -443,7 +577,6 @@ def run_recovery_task(
     debug_dir: pathlib.Path,
     stop_event: threading.Event,
 ) -> bool:
-    """Run the `IS7_RecoverToIS7` pipeline task; save debug/recovery_failed.png on failure."""
     logger.info("Running safe recovery task 'IS7_RecoverToIS7'...")
     job = tasker.post_task("IS7_RecoverToIS7")
     while not job.done and not stop_event.is_set():
@@ -469,52 +602,198 @@ def run_recovery_task(
     return False
 
 
-def cmd_check_adb(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+def cmd_detect_adb(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     debug_dir = resolve_project_path(cfg.get("runtime", {}).get("debug_dir", "debug"))
     debug_dir.mkdir(parents=True, exist_ok=True)
     Toolkit.init_option(debug_dir)
 
     adb_cfg = cfg.get("adb", {})
-    adb_bin = resolve_adb_binary(
-        args.adb_path or adb_cfg.get("adb_path", "adb"),
-        adb_cfg.get("fallback_windows_adb_paths", []),
-    )
-    try:
-        devices = Toolkit.find_adb_devices(adb_bin)
-        if devices:
-            for idx, dev in enumerate(devices, 1):
-                logger.info("  [%d] name=%s | address=%s | adb_path=%s", idx, dev.name, dev.address, dev.adb_path)
-        else:
-            logger.info("No devices returned by find_adb_devices(%s); trying direct connect.", adb_bin)
-    except Exception as exc:
-        logger.debug("Toolkit.find_adb_devices failed: %s", exc)
-
-    controller, used_adb, used_addr = connect_controller(
-        cfg, cli_adb_path=args.adb_path, cli_address=args.address, try_fallbacks=True
-    )
-
-    cap_job = controller.post_screencap().wait()
-    if not cap_job.succeeded:
-        logger.error("Screencap failed!")
+    devices = discover_adb_devices(adb_cfg, cli_adb_path=args.adb_path, cli_address=args.address)
+    if not devices:
+        logger.error(
+            "No running emulator / ADB device detected. Start LDPlayer / MuMu / BlueStacks with ADB debugging enabled."
+        )
         return 1
 
-    img = cap_job.get()
-    if img is None or img.size == 0:
-        logger.error("Captured image is empty.")
+    print(f"Detected {len(devices)} emulator / ADB device(s):")
+    for idx, dev in enumerate(devices):
+        print(
+            f"  [{idx}] {dev.name} | address={dev.address} | adb={dev.adb_path} "
+            f"| screencap={_screencap_method_name(dev.screencap_methods)} | source={dev.source}"
+        )
+
+    if getattr(args, "save_adb", False):
+        chosen = select_device(devices, interactive=False, device_index=getattr(args, "device_index", None))
+        save_adb_to_config(args.config, chosen)
+        logger.info("Saved %s (%s) into %s", chosen.name, chosen.address, args.config)
+    return 0
+
+
+def cmd_check_screenshot(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+    debug_dir = resolve_project_path(cfg.get("runtime", {}).get("debug_dir", "debug"))
+    debug_dir.mkdir(parents=True, exist_ok=True)
+    Toolkit.init_option(debug_dir)
+
+    adb_cfg = cfg.get("adb", {})
+    devices = discover_adb_devices(adb_cfg, cli_adb_path=args.adb_path, cli_address=args.address)
+    if not devices:
+        logger.error(
+            "No running emulator / ADB device detected. Start LDPlayer / MuMu / BlueStacks with ADB debugging enabled."
+        )
+        return 1
+
+    for idx, dev in enumerate(devices):
+        logger.info(
+            "  [%d] %s | address=%s | adb=%s | source=%s",
+            idx,
+            dev.name,
+            dev.address,
+            dev.adb_path,
+            dev.source,
+        )
+
+    device_index = getattr(args, "device_index", None)
+    if device_index is not None:
+        candidates = [select_device(devices, interactive=False, device_index=device_index)]
+    else:
+        candidates = devices
+
+    chosen_dev: DetectedDevice | None = None
+    controller: Any = None
+    img: np.ndarray | None = None
+    report = validate_screenshot(None)
+
+    for dev in candidates:
+        ctrl, captured, rep = capture_with_fallback(dev, adb_cfg)
+        if rep.ok and captured.size > 0:
+            chosen_dev, controller, img, report = dev, ctrl, captured, rep
+            break
+        chosen_dev, controller, img, report = dev, ctrl, captured, rep
+
+    if not report.ok or img is None or img.size == 0 or chosen_dev is None:
+        logger.error(
+            "Screenshot check FAILED: %s",
+            "; ".join(report.warnings) or "Unable to connect or capture frame.",
+        )
         return 1
 
     out_path = debug_dir / "screen.png"
     save_bgr_as_png(img, out_path)
-    h, w = img.shape[:2]
-    logger.info(
-        "ADB check PASSED! adb_path=%s | address=%s | image=%dx%d saved to %s",
-        used_adb,
-        used_addr,
-        w,
-        h,
-        out_path,
-    )
+
+    package_name = str(cfg.get("is7", {}).get("package", "com.YoStarEN.Arknights"))
+    fg = is_arknights_foreground(controller, package_name) if controller is not None else False
+    aspect_label = "16:9 OK" if report.is_16_9 else f"NON-16:9 ({report.aspect_ratio:.2f})"
+
+    print("\n=== MAA-Style Screenshot Check PASSED ===")
+    print(f"  Emulator   : {chosen_dev.name} ({chosen_dev.address})")
+    print(f"  ADB binary : {chosen_dev.adb_path}")
+    print(f"  Screencap  : {report.method_name} ({report.elapsed_ms:.0f} ms)")
+    print(f"  Resolution : {report.width}x{report.height} [{aspect_label}]")
+    print(f"  Brightness : mean={report.mean_luminance:.1f} (non-black OK)")
+    print(f"  Arknights  : {'Foreground (READY)' if fg else 'Not detected in foreground'}")
+    print(f"  Saved to   : {out_path}")
+    for warn in report.warnings:
+        logger.warning("  [WARN] %s", warn)
+
+    if getattr(args, "save_adb", False):
+        save_adb_to_config(args.config, chosen_dev)
+        logger.info("Saved %s (%s) into %s", chosen_dev.name, chosen_dev.address, args.config)
+
+    if getattr(args, "open", False):
+        if open_image_file(out_path):
+            print(f"  Preview    : Opened {out_path.name} in default image viewer.")
+        else:
+            print(f"  Preview    : Open {out_path} manually to inspect.")
+
     return 0
+
+
+def cmd_check_adb(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+    return cmd_check_screenshot(args, cfg)
+
+
+def cmd_menu(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
+    debug_dir = resolve_project_path(cfg.get("runtime", {}).get("debug_dir", "debug"))
+    debug_dir.mkdir(parents=True, exist_ok=True)
+    Toolkit.init_option(debug_dir)
+
+    selected_index: int | None = getattr(args, "device_index", None)
+
+    while True:
+        cfg = load_config(args.config)
+        adb_cfg = cfg.get("adb", {})
+        devices = discover_adb_devices(adb_cfg, cli_adb_path=args.adb_path, cli_address=args.address)
+        if devices:
+            idx = selected_index if (selected_index is not None and 0 <= selected_index < len(devices)) else 0
+            active = devices[idx]
+            emu_summary = f"{active.name} ({active.address}) [{active.source}]"
+        else:
+            emu_summary = "NOT DETECTED (start LDPlayer / MuMu / BlueStacks with ADB enabled)"
+
+        print("\n========================================================")
+        print("  Arknights IS7 (BlackFlow) — Originium Ingot Farmer")
+        print(f"  Emulator : {emu_summary}")
+        print("========================================================")
+        print("  [1] Start Auto-Farm IS7 (Default - press Enter)")
+        print("  [2] Auto-Detect Emulator & Check Screenshot (open image)")
+        print("  [3] Test 1 Farm Cycle / Select Emulator")
+        print("  [0] Exit")
+
+        try:
+            choice = input("\nSelect [1]: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 0
+
+        if choice in ("", "1"):
+            run_args = argparse.Namespace(**vars(args))
+            run_args.device_index = selected_index
+            run_args.max_runs = args.max_runs
+            try:
+                cmd_run(run_args, cfg)
+            except Exception as exc:
+                logger.error("Could not start farm run: %s", exc)
+        elif choice == "2":
+            chk_args = argparse.Namespace(**vars(args))
+            chk_args.device_index = selected_index
+            chk_args.open = True
+            cmd_check_screenshot(chk_args, cfg)
+        elif choice == "3":
+            print("\n  [1] Run 1 Test Farm Cycle (--max-runs 1)")
+            print("  [2] Select & Save Emulator to config.json")
+            print("  [3] Reset config.json ADB back to 'auto'")
+            print("  [0] Back")
+            try:
+                sub = input("Select [1]: ").strip()
+            except (EOFError, KeyboardInterrupt):
+                continue
+            if sub in ("", "1"):
+                test_args = argparse.Namespace(**vars(args))
+                test_args.device_index = selected_index
+                test_args.max_runs = 1
+                try:
+                    cmd_run(test_args, cfg)
+                except Exception as exc:
+                    logger.error("Could not start test farm cycle: %s", exc)
+            elif sub == "2":
+                if not devices:
+                    print("No emulator detected. Start your emulator first, then retry.")
+                    continue
+                try:
+                    picked = select_device(devices, interactive=True)
+                    save_adb_to_config(args.config, picked)
+                    selected_index = 0
+                    print(f"Saved {picked.name} ({picked.address}) to {args.config}.")
+                except ValueError as exc:
+                    print(f"Selection error: {exc}")
+            elif sub == "3":
+                save_adb_to_config(args.config, None)
+                selected_index = None
+                print(f"Reset {args.config} ADB settings to 'auto'.")
+        elif choice == "0":
+            return 0
+        else:
+            print(f"Unknown option '{choice}'. Enter 1, 2, 3, or 0.")
 
 
 def cmd_capture(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
@@ -589,7 +868,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     debug_dir = resolve_project_path(runtime_cfg.get("debug_dir", "debug"))
     debug_dir.mkdir(parents=True, exist_ok=True)
 
-    # Warn about missing core YoStarEN IS7 templates
     required_files = [
         "is7_start_explore.png",
         "is7_squad_special.png",
@@ -634,7 +912,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     Tasker.set_reco_image_draws(debug_enabled)
     Tasker.set_stdout_level(LoggingLevelEnum.Info if args.debug else LoggingLevelEnum.Warn)
 
-    # 1. Load resource bundle & register pixel-based Floor 1 navigator
     logger.info("Loading MaaFramework resource bundle from %s ...", resource_dir)
     resource = Resource()
     res_job = resource.post_bundle(resource_dir).wait()
@@ -660,13 +937,15 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
         return 1
     logger.info("Loaded %d pipeline nodes + Floor 1 navigator actions.", len(resource.node_list))
 
-    # 2. Connect ADB controller
     controller, _, _ = connect_controller(
-        cfg, cli_adb_path=args.adb_path, cli_address=args.address, try_fallbacks=True
+        cfg,
+        cli_adb_path=args.adb_path,
+        cli_address=args.address,
+        try_fallbacks=True,
+        device_index=getattr(args, "device_index", None),
     )
     controller.set_screenshot_target_short_side(720)
 
-    # 3. Bind Tasker & attach sinks
     tasker = Tasker()
     if not tasker.bind(resource, controller):
         logger.error("Failed to bind Resource and Controller to Tasker.")
@@ -677,7 +956,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     tasker.add_sink(tasker_sink)
     tasker.add_context_sink(context_sink)
 
-    # 4. Safe Ctrl+C handling
     stop_event = threading.Event()
 
     def handle_sigint(signum: int, _frame: Any) -> None:
@@ -692,10 +970,11 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
             logger.error("Force exiting immediately.")
             sys.exit(130)
 
+    prev_sigint = signal.getsignal(signal.SIGINT)
+    prev_sigterm = signal.getsignal(signal.SIGTERM)
     signal.signal(signal.SIGINT, handle_sigint)
     signal.signal(signal.SIGTERM, handle_sigint)
 
-    # 5. Run IS7 farming loop
     max_runs = args.max_runs if args.max_runs is not None else int(is7_cfg.get("max_runs", 0))
     package_name = str(is7_cfg.get("package", "com.YoStarEN.Arknights"))
     max_recovery_attempts = max(1, int(is7_cfg.get("max_recovery_attempts", 3)))
@@ -801,9 +1080,10 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
                         break
                     time.sleep(0.2)
 
-            # Free per-run Tasker node/recognition history so RAM stays flat during infinite runs
             tasker.clear_cache()
     finally:
+        signal.signal(signal.SIGINT, prev_sigint)
+        signal.signal(signal.SIGTERM, prev_sigterm)
         if tasker.running:
             tasker.post_stop().wait()
         logger.info(
@@ -827,6 +1107,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--adb-path", type=str, default=None, help="Override ADB executable path")
     parser.add_argument("--address", type=str, default=None, help="Override ADB device address")
+    parser.add_argument(
+        "--device-index",
+        type=int,
+        default=None,
+        help="0-based index from `--detect-adb` when multiple emulators are running",
+    )
     parser.add_argument("--max-runs", type=int, default=None, help="Stop after N runs (0 = infinite)")
     parser.add_argument(
         "--roi",
@@ -834,13 +1120,30 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Custom crop ROI `x,y,w,h` when using --capture <slot>",
     )
+    parser.add_argument("--open", action="store_true", help="Open saved debug/screen.png after screenshot check")
+    parser.add_argument("--save-adb", action="store_true", help="Save auto-detected emulator ADB into config.json")
     parser.add_argument("--debug", action="store_true", help="Enable verbose debug logs & save draw images")
 
-    mode_group = parser.add_mutually_exclusive_group(required=True)
+    mode_group = parser.add_mutually_exclusive_group(required=False)
+    mode_group.add_argument(
+        "--menu",
+        action="store_true",
+        help="Launch interactive menu (default when started with no mode flags)",
+    )
+    mode_group.add_argument(
+        "--detect-adb",
+        action="store_true",
+        help="Auto-detect running Android emulators and print their ADB paths/addresses (MAA-style)",
+    )
+    mode_group.add_argument(
+        "--check-screenshot",
+        action="store_true",
+        help="Auto-detect emulator, validate 16:9 non-black screenshot, and save debug/screen.png",
+    )
     mode_group.add_argument(
         "--check-adb",
         action="store_true",
-        help="Verify ADB connection to LDPlayer and save debug/screen.png",
+        help="Alias of --check-screenshot: verify ADB connection and save debug/screen.png",
     )
     mode_group.add_argument(
         "--capture",
@@ -853,7 +1156,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Load resource/ and run the IS7 Originium Ingots farming loop",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if not any(
+        (args.menu, args.detect_adb, args.check_screenshot, args.check_adb, args.capture, args.run)
+    ):
+        args.menu = True
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -862,8 +1170,12 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         cfg = load_config(args.config)
-        if args.check_adb:
-            return cmd_check_adb(args, cfg)
+        if args.menu:
+            return cmd_menu(args, cfg)
+        if args.detect_adb:
+            return cmd_detect_adb(args, cfg)
+        if args.check_screenshot or args.check_adb:
+            return cmd_check_screenshot(args, cfg)
         if args.capture:
             return cmd_capture(args, cfg)
         if args.run:
