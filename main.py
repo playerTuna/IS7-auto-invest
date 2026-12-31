@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""
-Arknights IS7 (BlackFlow - YoStarEN) Originium Ingot Auto-Farmer
-Pure-pixel (TemplateMatch-first) + Floor 1 3x5 graph BFS navigator.
-Built for MaaFramework v6.0.0 (maafw==6.0.0) running in WSL Ubuntu targeting LDPlayer on Windows.
-"""
+"""Arknights IS7 (BlackFlow - YoStarEN) Originium Ingot Auto-Farmer."""
 
 from __future__ import annotations
 
@@ -56,8 +52,6 @@ LOG_FORMAT = "%(asctime)s | %(levelname)-7s | %(message)s"
 DATE_FORMAT = "%H:%M:%S"
 logger = logging.getLogger("is7_farm")
 
-# Preset 1280x720 ROIs from MAA's BlackFlow.json for fast 1-command template capture
-# slot_name -> (filename, default_roi [x, y, w, h], description)
 CAPTURE_PRESETS: dict[str, tuple[str, tuple[int, int, int, int], str]] = {
     "start_explore": (
         "is7_start_explore.png",
@@ -280,7 +274,6 @@ def validate_screenshot(
     elapsed_ms: float = 0.0,
     method_name: str = "Default",
 ) -> ScreenshotReport:
-    """Validate screenshot dimensions, 16:9 aspect ratio, and non-black frame (MAA-style)."""
     if img is None or not isinstance(img, np.ndarray) or img.size == 0 or img.ndim != 3:
         return ScreenshotReport(
             ok=False,
@@ -345,10 +338,6 @@ def capture_with_fallback(
     adb_cfg: dict[str, Any],
     controller_factory: Callable[[str, str, dict[str, Any]], Any] = create_controller,
 ) -> tuple[Any, np.ndarray, ScreenshotReport]:
-    """
-    Connect to `device` and capture a screenshot; if capture fails or returns a black frame,
-    automatically retry fallback screencap methods (RawWithGzip, Encode, RawByNetcat).
-    """
     candidate_methods: list[tuple[str, int]] = [
         (_screencap_method_name(device.screencap_methods), int(device.screencap_methods)),
         ("RawWithGzip", int(MaaAdbScreencapMethodEnum.RawWithGzip)),
@@ -401,7 +390,6 @@ def capture_with_fallback(
 
 
 def open_image_file(path: pathlib.Path) -> bool:
-    """Open a saved screenshot in the default OS image viewer (Windows/WSL/Linux)."""
     resolved = path.resolve()
     try:
         if is_windows():
@@ -548,12 +536,6 @@ def parse_roi_arg(raw_roi: str) -> tuple[int, int, int, int]:
 
 
 def is_arknights_foreground(controller: Any, package: str = "com.YoStarEN.Arknights") -> bool:
-    """
-    Check via ADB shell whether Arknights is currently the active foreground app.
-    Uses `dumpsys window` first; falls back to `pidof` if dumpsys returns empty
-    output or only transient null focus (`mCurrentFocus=null`).
-    Returns False if the game has crashed or exited to the Android launcher.
-    """
     try:
         job = controller.post_shell(
             "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", timeout=5000
@@ -584,11 +566,6 @@ def should_stop_after_recovery(
     max_recovery_attempts: int,
     recovered: bool,
 ) -> bool:
-    """
-    Decide whether the farming loop must stop after a failed farm run + recovery attempt.
-    `consecutive_failures` is ONLY reset when a farm run succeeds, so repeated recovery
-    successes without a succeeding farm run still hit the failure cap instead of looping forever.
-    """
     if consecutive_failures > max_recovery_attempts:
         return True
     return (not recovered) and (consecutive_failures >= max_recovery_attempts)
@@ -600,7 +577,6 @@ def run_recovery_task(
     debug_dir: pathlib.Path,
     stop_event: threading.Event,
 ) -> bool:
-    """Run the `IS7_RecoverToIS7` pipeline task; save debug/recovery_failed.png on failure."""
     logger.info("Running safe recovery task 'IS7_RecoverToIS7'...")
     job = tasker.post_task("IS7_RecoverToIS7")
     while not job.done and not stop_event.is_set():
@@ -737,7 +713,6 @@ def cmd_check_adb(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
 
 
 def cmd_menu(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
-    """Unified interactive menu for both `start_farm.bat` and double-clicking `IS7-Auto-Invest.exe`."""
     debug_dir = resolve_project_path(cfg.get("runtime", {}).get("debug_dir", "debug"))
     debug_dir.mkdir(parents=True, exist_ok=True)
     Toolkit.init_option(debug_dir)
@@ -807,7 +782,6 @@ def cmd_menu(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
                 try:
                     picked = select_device(devices, interactive=True)
                     save_adb_to_config(args.config, picked)
-                    # Saved explicit device is placed at index 0 on the next discovery pass
                     selected_index = 0
                     print(f"Saved {picked.name} ({picked.address}) to {args.config}.")
                 except ValueError as exc:
@@ -894,7 +868,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     debug_dir = resolve_project_path(runtime_cfg.get("debug_dir", "debug"))
     debug_dir.mkdir(parents=True, exist_ok=True)
 
-    # Warn about missing core YoStarEN IS7 templates
     required_files = [
         "is7_start_explore.png",
         "is7_squad_special.png",
@@ -939,7 +912,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     Tasker.set_reco_image_draws(debug_enabled)
     Tasker.set_stdout_level(LoggingLevelEnum.Info if args.debug else LoggingLevelEnum.Warn)
 
-    # 1. Load resource bundle & register pixel-based Floor 1 navigator
     logger.info("Loading MaaFramework resource bundle from %s ...", resource_dir)
     resource = Resource()
     res_job = resource.post_bundle(resource_dir).wait()
@@ -965,7 +937,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
         return 1
     logger.info("Loaded %d pipeline nodes + Floor 1 navigator actions.", len(resource.node_list))
 
-    # 2. Connect ADB controller
     controller, _, _ = connect_controller(
         cfg,
         cli_adb_path=args.adb_path,
@@ -975,7 +946,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     )
     controller.set_screenshot_target_short_side(720)
 
-    # 3. Bind Tasker & attach sinks
     tasker = Tasker()
     if not tasker.bind(resource, controller):
         logger.error("Failed to bind Resource and Controller to Tasker.")
@@ -986,7 +956,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     tasker.add_sink(tasker_sink)
     tasker.add_context_sink(context_sink)
 
-    # 4. Safe Ctrl+C handling
     stop_event = threading.Event()
 
     def handle_sigint(signum: int, _frame: Any) -> None:
@@ -1006,7 +975,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
     signal.signal(signal.SIGINT, handle_sigint)
     signal.signal(signal.SIGTERM, handle_sigint)
 
-    # 5. Run IS7 farming loop
     max_runs = args.max_runs if args.max_runs is not None else int(is7_cfg.get("max_runs", 0))
     package_name = str(is7_cfg.get("package", "com.YoStarEN.Arknights"))
     max_recovery_attempts = max(1, int(is7_cfg.get("max_recovery_attempts", 3)))
@@ -1112,7 +1080,6 @@ def cmd_run(args: argparse.Namespace, cfg: dict[str, Any]) -> int:
                         break
                     time.sleep(0.2)
 
-            # Free per-run Tasker node/recognition history so RAM stays flat during infinite runs
             tasker.clear_cache()
     finally:
         signal.signal(signal.SIGINT, prev_sigint)

@@ -22,7 +22,6 @@ class TestPipelineBundle(unittest.TestCase):
         self.assertIn("IS7_RecoverToIS7", rec)
         self.assertIn("IS7_RecoverDone", rec)
 
-        # Critical #1: 2-step QuickSwitch (top-bar button -> expanded dropdown Home)
         self.assertIn("IS7_RecoverOpenQuickSwitch", rec)
         self.assertIn("IS7_RecoverClickDropdownHome", rec)
         self.assertNotIn("IS7_RecoverClickHome", rec)
@@ -35,11 +34,9 @@ class TestPipelineBundle(unittest.TestCase):
             rec["IS7_RecoverOpenQuickSwitch"]["next"],
         )
 
-        # Important #5: Never click static body text "Data updated" in popup dismiss
         popup_ocr = rec["IS7_RecoverDismissPopup"]["recognition"]["param"]["any_of"][1]
         self.assertNotIn("Data updated", popup_ocr["recognition"]["param"]["expected"])
 
-        # Important #3: post_wait_freezes on preceding transition nodes (not pre_wait_freezes)
         for node_name in (
             "IS7_EnterAfterRecruit",
             "IS7_MapZoomOut",
@@ -75,7 +72,6 @@ class TestPipelineBundle(unittest.TestCase):
                 f"Expected post_wait_freezes on {node_name}",
             )
 
-        # Important #6 (live task-598): IS7_EquipEngineOpen threshold <= 0.74 and wait before DirectHit fallback
         self.assertLessEqual(
             farm["IS7_EquipEngineOpen"]["recognition"]["param"]["threshold"][0],
             0.74,

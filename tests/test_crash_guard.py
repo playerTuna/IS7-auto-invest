@@ -121,13 +121,10 @@ class TestCrashGuardAndRecovery(unittest.TestCase):
     def test_consecutive_failures_not_reset_by_recovery_alone(self) -> None:
         from main import should_stop_after_recovery
 
-        # Recovery returning True must NOT allow infinite failures when IS7_Entry keeps failing
         self.assertFalse(should_stop_after_recovery(1, max_recovery_attempts=3, recovered=True))
         self.assertFalse(should_stop_after_recovery(2, max_recovery_attempts=3, recovered=True))
         self.assertFalse(should_stop_after_recovery(3, max_recovery_attempts=3, recovered=True))
-        # After 3 recoveries already failed to produce a successful farm run, 4th failure stops
         self.assertTrue(should_stop_after_recovery(4, max_recovery_attempts=3, recovered=True))
-        # When recovery itself fails on the 3rd consecutive failure, stop immediately
         self.assertFalse(should_stop_after_recovery(2, max_recovery_attempts=3, recovered=False))
         self.assertTrue(should_stop_after_recovery(3, max_recovery_attempts=3, recovered=False))
 

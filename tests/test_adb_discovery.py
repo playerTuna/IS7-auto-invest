@@ -164,7 +164,6 @@ class TestAdbDiscovery(unittest.TestCase):
                 wsl_mode=False,
             )
             self.assertEqual(len(devices), 2)
-            # Explicit device must stay first AND retain Toolkit's optimal methods & extras config
             self.assertEqual(devices[0].address, "emulator-5554")
             self.assertEqual(devices[0].name, "LDPlayer")
             self.assertEqual(devices[0].screencap_methods, int(MaaAdbScreencapMethodEnum.EmulatorExtras))

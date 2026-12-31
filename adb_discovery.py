@@ -1,9 +1,3 @@
-"""
-Cross-platform MAA-style ADB & Emulator auto-discovery and PyInstaller path helpers.
-Works natively on Windows (using MaaFramework's Toolkit.find_adb_devices + common emulator scan)
-and preserves full WSL -> Windows adb.exe compatibility.
-"""
-
 from __future__ import annotations
 
 import json
@@ -67,7 +61,6 @@ def is_wsl() -> bool:
 
 
 def get_app_root(module_file: str | pathlib.Path | None = None) -> pathlib.Path:
-    """Return the external application directory (safe for both source & PyInstaller frozen .exe)."""
     if getattr(sys, "frozen", False):
         return pathlib.Path(sys.executable).resolve().parent
     if module_file is not None:
@@ -115,7 +108,6 @@ def _guess_emulator_name(adb_path: str) -> str:
 
 
 def scan_common_emulator_adb_paths(windows_mode: bool | None = None) -> list[str]:
-    """Scan common Windows emulator install folders across drives C-F (works on Windows & WSL)."""
     win = is_windows() if windows_mode is None else windows_mode
     found: list[str] = []
     seen: set[str] = set()
@@ -249,10 +241,6 @@ def discover_adb_devices(
     windows_mode: bool | None = None,
     wsl_mode: bool | None = None,
 ) -> list[DetectedDevice]:
-    """
-    Discover available Android emulator ADB devices using MAA's Toolkit.find_adb_devices()
-    with graceful fallback to common emulator install paths on C:-F:.
-    """
     win = is_windows() if windows_mode is None else windows_mode
     wsl = is_wsl() if wsl_mode is None else wsl_mode
     adb_finder = finder or Toolkit.find_adb_devices
@@ -268,7 +256,6 @@ def discover_adb_devices(
             seen.add(key)
             results.append(dev)
 
-    # 1. Pre-query native MAA discovery so explicit config keeps Toolkit's optimal methods & extras
     toolkit_raw = _safe_find(adb_finder, None)
     toolkit_devices = [
         _to_detected_device(raw_dev, adb_cfg, wsl, source="toolkit")
@@ -278,7 +265,6 @@ def discover_adb_devices(
         (d.adb_path.lower(), d.address.lower()): d for d in toolkit_devices if d.adb_path and d.address
     }
 
-    # 2. Explicit CLI or configured non-"auto" ADB path/address (placed first)
     raw_adb = cli_adb_path if not _is_auto_value(cli_adb_path) else adb_cfg.get("adb_path")
     raw_addr = cli_address if not _is_auto_value(cli_address) else adb_cfg.get("address")
 
@@ -328,11 +314,9 @@ def discover_adb_devices(
                 for raw_dev in _safe_find(adb_finder, resolved_adb):
                     add_device(_to_detected_device(raw_dev, adb_cfg, wsl, source="explicit_scan"))
 
-    # 3. Remaining native MAA discovery devices (running LDPlayer/MuMu/BlueStacks/Nox/MEmu)
     for dev in toolkit_devices:
         add_device(dev)
 
-    # 3. Fallback scan of configured fallback paths + common emulator folders (essential for WSL)
     if not results:
         fallback_bins: list[str] = []
         for p in adb_cfg.get("fallback_windows_adb_paths") or []:
@@ -374,7 +358,6 @@ def discover_adb_devices(
                         )
                     )
 
-    # 4. Last-resort Linux adb + Windows host IP fallback for WSL
     if not results and wsl:
         linux_adb = shutil.which("adb")
         win_ip = detect_windows_host_ip()
@@ -441,7 +424,6 @@ def select_device(
 
 
 def save_adb_to_config(config_path: pathlib.Path, device: DetectedDevice | None) -> None:
-    """Persist a chosen DetectedDevice into config.json, or reset adb_path/address to 'auto' when None."""
     data = json.loads(config_path.read_text(encoding="utf-8"))
     adb_section = data.setdefault("adb", {})
     if device is None:

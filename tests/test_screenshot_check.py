@@ -119,11 +119,9 @@ class TestScreenshotCheckAndMenuCli(unittest.TestCase):
     def test_screencap_method_name_handles_bitmasks_and_unsigned_ulong(self) -> None:
         from main import _screencap_method_name
 
-        # Unsigned 64-bit representation of Default (-57 & 0xFFFFFFFFFFFFFFFF)
         unsigned_default = int(MaaAdbScreencapMethodEnum.Default) & 0xFFFFFFFFFFFFFFFF
         self.assertEqual(_screencap_method_name(unsigned_default), "Default")
 
-        # Combined bitmask (e.g. RawWithGzip | Encode | EmulatorExtras)
         combined = (
             int(MaaAdbScreencapMethodEnum.RawWithGzip)
             | int(MaaAdbScreencapMethodEnum.Encode)
@@ -160,7 +158,6 @@ class TestScreenshotCheckAndMenuCli(unittest.TestCase):
         run_device_indices: list[int | None] = []
 
         def fake_discover(adb_cfg, **_kw):
-            # Once MuMu12 is saved in config.json, discover puts explicit MuMu12 at index 0
             if adb_cfg.get("address") == "127.0.0.1:16384":
                 return [d1, d0]
             return [d0, d1]
@@ -175,7 +172,6 @@ class TestScreenshotCheckAndMenuCli(unittest.TestCase):
             cfg_path.write_text(json.dumps(cfg_data), encoding="utf-8")
 
             args = parse_args(["--config", str(cfg_path), "--menu"])
-            # User picks [3] -> [2] (select & save #2 = MuMu12), then [1] (start farm), then [0] (exit)
             inputs = iter(["3", "2", "2", "1", "0"])
             from adb_discovery import select_device as real_select_device
 
@@ -192,7 +188,6 @@ class TestScreenshotCheckAndMenuCli(unittest.TestCase):
                 rc = cmd_menu(args, cfg_data)
 
             self.assertEqual(rc, 0)
-            # After saving MuMu12 (now index 0), running farm must target index 0 (or None -> index 0), NOT 1!
             self.assertEqual(len(run_device_indices), 1)
             self.assertIn(run_device_indices[0], (0, None))
 
