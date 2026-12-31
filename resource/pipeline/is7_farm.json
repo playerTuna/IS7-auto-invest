@@ -1,0 +1,1066 @@
+{
+  "IS7_RecoProbe": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    }
+  },
+
+  "IS7_Entry": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "IS7_ResetNavState"
+      }
+    },
+    "next": [
+      "IS7_DismissInitialCollectible",
+      "IS7_SpecialExpDismiss",
+      "IS7_SettlementCheckmark",
+      "IS7_ScatterSkip",
+      "IS7_AbandonConfirm",
+      "IS7_Abandon",
+      "IS7_ContinueExplore",
+      "IS7_InvestLimited",
+      "IS7_InvestConfirm",
+      "IS7_InvestEntrance",
+      "IS7_InTraderShop",
+      "IS7_StartExplore",
+      "IS7_ChooseDifficultyConfirm",
+      "IS7_SelectSpecialSquad",
+      "IS7_SelectRole",
+      "IS7_RecruitDefender",
+      "IS7_RecruitSkipOther",
+      "IS7_EnterAfterRecruit",
+      "IS7_MapZoomOut",
+      "IS7_EquipEngineOpen",
+      "IS7_MapOnScreen"
+    ]
+  },
+
+  "IS7_StartExplore": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_start_explore.png"],
+        "roi": [958, 530, 322, 189],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1500,
+    "next": [
+      "IS7_DismissInitialCollectible",
+      "IS7_SelectSpecialSquad",
+      "IS7_ChooseDifficultyConfirm",
+      "IS7_StartExplore"
+    ]
+  },
+
+  "IS7_ContinueExplore": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_continue_explore.png"],
+        "roi": [958, 530, 322, 189],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1800,
+    "next": [
+      "IS7_ScatterSkip",
+      "IS7_SettlementCheckmark",
+      "IS7_SpecialExpDismiss",
+      "IS7_DismissInitialCollectible",
+      "IS7_SelectSpecialSquad",
+      "IS7_SelectRole",
+      "IS7_RecruitDefender",
+      "IS7_RecruitSkipOther",
+      "IS7_EnterAfterRecruit",
+      "IS7_MapZoomOut",
+      "IS7_EquipEngineOpen",
+      "IS7_MapOnScreen"
+    ]
+  },
+
+  "IS7_DismissInitialCollectible": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_initial_collectible.png"],
+        "roi": [480, 290, 320, 100],
+        "threshold": [0.78]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [615, 625, 50, 50]
+      }
+    },
+    "post_delay": 1200,
+    "next": [
+      "IS7_SelectSpecialSquad",
+      "IS7_DismissInitialCollectible"
+    ]
+  },
+
+  "IS7_ChooseDifficultyConfirm": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_choose_difficulty.png"],
+        "roi": [1064, 294, 216, 170],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1000,
+    "next": [
+      "IS7_StartExplore",
+      "IS7_SelectSpecialSquad"
+    ]
+  },
+
+  "IS7_SelectSpecialSquad": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_squad_special.png"],
+        "roi": [200, 380, 900, 160],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 600,
+    "next": [
+      "IS7_ConfirmSquadBar"
+    ]
+  },
+
+  "IS7_ConfirmSquadBar": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_confirm_card_bar.png"],
+        "roi": [0, 474, 1280, 205],
+        "threshold": [0.78]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1200,
+    "next": [
+      "IS7_SelectRole",
+      "IS7_ConfirmSquadBar"
+    ]
+  },
+
+  "IS7_SelectRole": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_role_slow_steady.png"],
+        "roi": [200, 380, 900, 160],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 600,
+    "next": [
+      "IS7_ConfirmRoleBar"
+    ]
+  },
+
+  "IS7_ConfirmRoleBar": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_confirm_card_bar.png"],
+        "roi": [0, 474, 1280, 205],
+        "threshold": [0.78]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1500,
+    "next": [
+      "IS7_RecruitDefender",
+      "IS7_ConfirmRoleBar"
+    ]
+  },
+
+  "IS7_RecruitDefender": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_recruit_defender.png"],
+        "roi": [180, 280, 340, 110],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [275, 498, 150, 40]
+      }
+    },
+    "post_delay": 1200,
+    "next": [
+      "IS7_PickMechanist",
+      "IS7_RecruitDefender"
+    ]
+  },
+
+  "IS7_PickMechanist": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_op_mechanist.png"],
+        "roi": [380, 70, 500, 200],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 500,
+    "next": [
+      "IS7_ChooseOperConfirm"
+    ]
+  },
+
+  "IS7_ChooseOperConfirm": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_choose_oper_confirm.png"],
+        "roi": [1016, 602, 264, 118],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 2500,
+    "next": [
+      "IS7_SkipPromoteAnim"
+    ]
+  },
+
+  "IS7_SkipPromoteAnim": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [640, 360, 40, 40]
+      }
+    },
+    "post_delay": 1200,
+    "next": [
+      "IS7_RecruitSkipOther",
+      "IS7_EnterAfterRecruit",
+      "IS7_SkipPromoteAnim"
+    ]
+  },
+
+  "IS7_RecruitSkipOther": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_recruit_voucher.png"],
+        "roi": [200, 470, 880, 100],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1200,
+    "next": [
+      "IS7_RecruitGiveUp",
+      "IS7_RecruitSkipOther"
+    ]
+  },
+
+  "IS7_RecruitGiveUp": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_recruit_give_up.png"],
+        "roi": [840, 620, 230, 90],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 700,
+    "next": [
+      "IS7_RecruitGiveUpConfirm"
+    ]
+  },
+
+  "IS7_RecruitGiveUpConfirm": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_dialog_red_confirm.png"],
+        "roi": [740, 440, 200, 120],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1200,
+    "next": [
+      "IS7_RecruitSkipOther",
+      "IS7_EnterAfterRecruit"
+    ]
+  },
+
+  "IS7_EnterAfterRecruit": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_enter_after_recruit.png"],
+        "roi": [980, 380, 300, 100],
+        "threshold": [0.78]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [1100, 350, 80, 60]
+      }
+    },
+    "post_delay": 4000,
+    "post_wait_freezes": {
+      "time": 250
+    },
+    "next": [
+      "IS7_MapZoomOut",
+      "IS7_EquipEngineOpen",
+      "IS7_MapOnScreen"
+    ]
+  },
+
+  "IS7_MapZoomOut": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["bf_map_zoom_out.png"],
+        "roi": [24, 540, 62, 75],
+        "threshold": [0.90]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1000,
+    "post_wait_freezes": {
+      "time": 250
+    },
+    "timeout": 3500,
+    "next": [
+      "IS7_EquipEngineOpen"
+    ],
+    "on_error": [
+      "IS7_MapPlanAndMove"
+    ]
+  },
+
+  "IS7_EquipEngineOpen": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_movement_walk_icon.png"],
+        "roi": [1130, 80, 150, 120],
+        "threshold": [0.72]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 900,
+    "post_wait_freezes": {
+      "time": 300
+    },
+    "timeout": 6000,
+    "next": [
+      "IS7_EquipStructuralPrinciple",
+      "IS7_EquipEngineSelect"
+    ],
+    "on_error": [
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_EquipStructuralPrinciple": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["bf_movement_m11.png"],
+                "roi": [1000, 310, 280, 280],
+                "threshold": [0.75]
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": ["Structural Principle", "any node"],
+                "roi": [870, 310, 410, 280]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 600,
+    "next": [
+      "IS7_MarkAnyNodeMode"
+    ]
+  },
+
+  "IS7_MarkAnyNodeMode": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "IS7_SetModeAnyNode"
+      }
+    },
+    "next": [
+      "IS7_EquipEngineClose"
+    ]
+  },
+
+  "IS7_EquipEngineSelect": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_movement_engine.png"],
+        "roi": [1000, 320, 280, 220],
+        "threshold": [0.78]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 600,
+    "next": [
+      "IS7_EquipEngineClose"
+    ]
+  },
+
+  "IS7_EquipEngineClose": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [20, 280, 30, 60]
+      }
+    },
+    "post_delay": 800,
+    "next": [
+      "IS7_MapPlanAndMove"
+    ]
+  },
+
+  "IS7_MapOnScreen": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_exit_red_icon.png"],
+        "roi": [0, 0, 100, 80],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": [
+      "IS7_MapZoomOut",
+      "IS7_EquipEngineOpen",
+      "IS7_MapPlanAndMove"
+    ]
+  },
+
+  "IS7_MapPlanAndMove": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "IS7_Floor1PlanAndMove"
+      }
+    },
+    "post_delay": 900,
+    "next": [
+      "IS7_MovePreviewEnter",
+      "IS7_InTraderShop",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_MovePreviewEnter": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_move_preview_enter.png"],
+        "roi": [1150, 490, 130, 110],
+        "threshold": [0.78]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [1125, 530, 70, 45]
+      }
+    },
+    "post_delay": 2500,
+    "post_wait_freezes": {
+      "time": 250
+    },
+    "next": [
+      "IS7_InTraderShop",
+      "IS7_MapZoomOut",
+      "IS7_DismissNonTraderOrContinue"
+    ]
+  },
+
+  "IS7_DismissNonTraderOrContinue": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": [
+      "IS7_InTraderShop",
+      "IS7_MapZoomOut",
+      "IS7_CheckStillOnMap",
+      "IS7_EncounterCloseEvent",
+      "IS7_EncounterCloseCollection",
+      "IS7_EncounterPickBottomOption",
+      "IS7_EncounterSkipIntro"
+    ]
+  },
+
+  "IS7_CheckStillOnMap": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["bf_current_marker.png"],
+        "roi": [250, 120, 780, 440],
+        "threshold": [0.72]
+      }
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": [
+      "IS7_MapZoomOut",
+      "IS7_MapPlanAndMove"
+    ]
+  },
+
+  "IS7_EncounterSkipIntro": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [600, 340, 80, 50]
+      }
+    },
+    "repeat": 2,
+    "repeat_delay": 450,
+    "post_delay": 900,
+    "max_hit": 3,
+    "next": [
+      "IS7_InTraderShop",
+      "IS7_MapZoomOut",
+      "IS7_CheckStillOnMap",
+      "IS7_EncounterCloseEvent",
+      "IS7_EncounterCloseCollection",
+      "IS7_EncounterPickBottomOption",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_EncounterPickBottomOption": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["bf_encounter_option_bar.png"],
+        "roi": [835, 50, 40, 585],
+        "threshold": [0.72],
+        "order_by": "Vertical",
+        "index": -1
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target_offset": [120, 20, 0, 0]
+      }
+    },
+    "post_delay": 700,
+    "max_hit": 5,
+    "next": [
+      "IS7_EncounterConfirmRightOCR",
+      "IS7_EncounterConfirmRightBar",
+      "IS7_EncounterCloseEvent",
+      "IS7_EncounterCloseCollection",
+      "IS7_InTraderShop",
+      "IS7_MapZoomOut",
+      "IS7_CheckStillOnMap",
+      "IS7_EncounterPickBottomOption",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_EncounterConfirmRightOCR": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": ["sure", "Confirm", "Proceed"],
+        "roi": [1050, 40, 230, 620]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1000,
+    "max_hit": 4,
+    "next": [
+      "IS7_InTraderShop",
+      "IS7_MapZoomOut",
+      "IS7_CheckStillOnMap",
+      "IS7_EncounterCloseEvent",
+      "IS7_EncounterCloseCollection",
+      "IS7_EncounterConfirmRightOCR",
+      "IS7_EncounterPickBottomOption",
+      "IS7_EncounterSkipIntro",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_EncounterConfirmRightBar": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["bf_encounter_option_bar.png"],
+        "roi": [835, 50, 40, 585],
+        "threshold": [0.72],
+        "order_by": "Vertical",
+        "index": -1
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target_offset": [320, 15, 0, 0]
+      }
+    },
+    "post_delay": 1000,
+    "max_hit": 4,
+    "next": [
+      "IS7_InTraderShop",
+      "IS7_MapZoomOut",
+      "IS7_CheckStillOnMap",
+      "IS7_EncounterCloseEvent",
+      "IS7_EncounterCloseCollection",
+      "IS7_EncounterConfirmRightOCR",
+      "IS7_EncounterPickBottomOption",
+      "IS7_EncounterSkipIntro",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_EncounterCloseEvent": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["bf_close_event.png"],
+        "roi": [567, 584, 145, 136],
+        "threshold": [0.75]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 900,
+    "max_hit": 4,
+    "next": [
+      "IS7_InTraderShop",
+      "IS7_MapZoomOut",
+      "IS7_CheckStillOnMap",
+      "IS7_EncounterCloseCollection",
+      "IS7_EncounterCloseEvent",
+      "IS7_EncounterPickBottomOption",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_EncounterCloseCollection": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["bf_close_collection.png"],
+        "roi": [1, 447, 1275, 166],
+        "threshold": [0.75]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 800,
+    "max_hit": 4,
+    "next": [
+      "IS7_InTraderShop",
+      "IS7_MapZoomOut",
+      "IS7_CheckStillOnMap",
+      "IS7_EncounterCloseEvent",
+      "IS7_EncounterCloseCollection",
+      "IS7_EncounterPickBottomOption",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_InTraderShop": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_trader_invest_system.png"],
+        "roi": [380, 160, 260, 80],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [440, 230, 130, 100]
+      }
+    },
+    "post_delay": 800,
+    "next": [
+      "IS7_InvestEntrance",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_InvestEntrance": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_invest_entrance.png"],
+        "roi": [450, 270, 280, 100],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [520, 320, 180, 70]
+      }
+    },
+    "post_delay": 800,
+    "next": [
+      "IS7_InvestLimited",
+      "IS7_InvestConfirm",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_InvestLimited": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_invest_limited.png"],
+        "roi": [530, 240, 190, 175],
+        "threshold": [0.78]
+      }
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": [
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_InvestConfirm": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_invest_confirm.png"],
+        "roi": [840, 455, 290, 75],
+        "threshold": [0.88]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [890, 475, 190, 36]
+      }
+    },
+    "post_delay": 450,
+    "next": [
+      "IS7_InvestLimited",
+      "IS7_InvestConfirm",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_ExitToLobby": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_exit_red_icon.png"],
+        "roi": [0, 0, 100, 80],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1500,
+    "next": [
+      "IS7_Abandon",
+      "IS7_ExitToLobby"
+    ]
+  },
+
+  "IS7_Abandon": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_abandon.png"],
+        "roi": [1050, 270, 180, 130],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 800,
+    "next": [
+      "IS7_AbandonConfirm"
+    ]
+  },
+
+  "IS7_AbandonConfirm": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_abandon_confirm.png"],
+        "roi": [740, 440, 200, 120],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1800,
+    "next": [
+      "IS7_SettlementCheckmark",
+      "IS7_ScatterSkip",
+      "IS7_SpecialExpDismiss",
+      "IS7_VerifyBackAtLobby"
+    ]
+  },
+
+  "IS7_ScatterSkip": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_scatter_screen.png"],
+        "roi": [520, 80, 240, 90],
+        "threshold": [0.78]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [600, 380, 80, 60]
+      }
+    },
+    "post_delay": 1000,
+    "next": [
+      "IS7_SettlementCheckmark",
+      "IS7_ScatterSkip",
+      "IS7_SpecialExpDismiss",
+      "IS7_VerifyBackAtLobby"
+    ]
+  },
+
+  "IS7_SettlementCheckmark": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_settlement_confirm.png"],
+        "roi": [580, 500, 120, 200],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1500,
+    "next": [
+      "IS7_SettlementCheckmark",
+      "IS7_SpecialExpDismiss",
+      "IS7_VerifyBackAtLobby",
+      "IS7_SettlementTapFallback"
+    ]
+  },
+
+  "IS7_SpecialExpDismiss": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_special_exp_screen.png"],
+        "roi": [800, 150, 260, 90],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [80, 80, 60, 60]
+      }
+    },
+    "post_delay": 1000,
+    "next": [
+      "IS7_SpecialExpDismiss",
+      "IS7_VerifyBackAtLobby",
+      "IS7_SettlementTapFallback"
+    ]
+  },
+
+  "IS7_SettlementTapFallback": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [80, 80, 60, 60]
+      }
+    },
+    "post_delay": 1200,
+    "max_hit": 10,
+    "next": [
+      "IS7_SettlementCheckmark",
+      "IS7_SpecialExpDismiss",
+      "IS7_VerifyBackAtLobby",
+      "IS7_SettlementTapFallback"
+    ]
+  },
+
+  "IS7_VerifyBackAtLobby": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_start_explore.png"],
+        "roi": [958, 530, 322, 189],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": [
+      "IS7_RunCycleComplete"
+    ]
+  },
+
+  "IS7_RunCycleComplete": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": []
+  }
+}

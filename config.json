@@ -1,0 +1,40 @@
+{
+  "adb": {
+    "adb_path": "/mnt/f/LDPlayer/LDPlayer14/adb.exe",
+    "address": "emulator-5554",
+    "fallback_windows_adb_paths": [
+      "/mnt/f/LDPlayer/LDPlayer14/adb.exe",
+      "/mnt/c/LDPlayer/LDPlayer9/adb.exe",
+      "/mnt/d/LDPlayer/LDPlayer9/adb.exe"
+    ],
+    "default_port": 5555,
+    "screencap_methods": "RawWithGzip",
+    "input_methods": "AdbShell",
+    "config": {}
+  },
+  "is7": {
+    "theme": "BlackFlow",
+    "server": "YoStarEN",
+    "package": "com.YoStarEN.Arknights",
+    "mode": "invest_and_exit",
+    "recognition_mode": "pure_template",
+    "difficulty": 0,
+    "difficulty_label": "MIN",
+    "squad": "Special Squad",
+    "starting_role": "Steady Win",
+    "starting_operator": "Mechanist (E2 via Defender Voucher)",
+    "allow_combat": false,
+    "max_map_jumps": 3,
+    "max_recovery_attempts": 3,
+    "max_runs": 0
+  },
+  "runtime": {
+    "resource_dir": "resource",
+    "ocr_model_dir": "resource/model/ocr",
+    "floor1_map_templates": "resource/map/floor1_templates.json",
+    "debug_dir": "debug",
+    "save_draw": false,
+    "debug_mode": false,
+    "maa_install_dir": "/mnt/c/Users/votie/Downloads/MAA-v6.23.5-win-x64"
+  }
+}

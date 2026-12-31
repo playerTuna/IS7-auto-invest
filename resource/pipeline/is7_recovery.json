@@ -1,0 +1,333 @@
+{
+  "IS7_RecoverToIS7": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": [
+      "IS7_RecoverAlreadyInIS7",
+      "IS7_RecoverDismissPopup",
+      "IS7_RecoverClickDropdownHome",
+      "IS7_NavHomeToTerminal",
+      "IS7_NavTerminalToIS",
+      "IS7_NavSelectBlackFlow",
+      "IS7_RecoverOpenQuickSwitch",
+      "IS7_RecoverClickBack"
+    ]
+  },
+
+  "IS7_RecoverAlreadyInIS7": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["is7_start_explore.png"],
+                "roi": [958, 530, 322, 189],
+                "threshold": [0.80]
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["is7_continue_explore.png"],
+                "roi": [958, 530, 322, 189],
+                "threshold": [0.80]
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["is7_abandon.png"],
+                "roi": [1050, 270, 180, 130],
+                "threshold": [0.80]
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["is7_exit_red_icon.png"],
+                "roi": [0, 0, 100, 80],
+                "threshold": [0.80]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": [
+      "IS7_RecoverDone"
+    ]
+  },
+
+  "IS7_RecoverDismissPopup": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["bf_close_collection.png"],
+                "roi": [0, 0, 1280, 720],
+                "threshold": [0.80]
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": ["Confirm", "Receive", "Claim", "Close"],
+                "roi": [180, 120, 960, 540]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1000,
+    "post_wait_freezes": {
+      "time": 300
+    },
+    "max_hit": 6,
+    "next": [
+      "IS7_RecoverToIS7"
+    ]
+  },
+
+  "IS7_NavHomeToTerminal": {
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "expected": ["Terminal"],
+        "roi": [740, 110, 500, 290]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1200,
+    "post_wait_freezes": {
+      "time": 300
+    },
+    "max_hit": 3,
+    "next": [
+      "IS7_RecoverAlreadyInIS7",
+      "IS7_NavTerminalToIS",
+      "IS7_RecoverDismissPopup",
+      "IS7_NavHomeToTerminal"
+    ]
+  },
+
+  "IS7_NavTerminalToIS": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["bf_integrated_strategies.png"],
+                "roi": [0, 480, 1280, 240],
+                "threshold": [0.78]
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": ["Integrated Strategies", "Integrated"],
+                "roi": [0, 480, 1280, 240]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1200,
+    "post_wait_freezes": {
+      "time": 300
+    },
+    "max_hit": 3,
+    "next": [
+      "IS7_RecoverAlreadyInIS7",
+      "IS7_NavSelectBlackFlow",
+      "IS7_NavTerminalToIS"
+    ]
+  },
+
+  "IS7_NavSelectBlackFlow": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["is7_theme_stream_stack.png"],
+                "roi": [0, 380, 1280, 80],
+                "threshold": [0.80]
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": ["Stream Stack"],
+                "roi": [0, 380, 1280, 80]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target_offset": [165, 220, 0, 0]
+      }
+    },
+    "post_delay": 1500,
+    "post_wait_freezes": {
+      "time": 300
+    },
+    "max_hit": 4,
+    "next": [
+      "IS7_RecoverAlreadyInIS7",
+      "IS7_NavSelectBlackFlow",
+      "IS7_RecoverToIS7"
+    ]
+  },
+
+  "IS7_RecoverOpenQuickSwitch": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["is7_topbar_quickswitch.png"],
+        "roi": [140, 0, 240, 90],
+        "threshold": [0.75]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 600,
+    "post_wait_freezes": {
+      "time": 250
+    },
+    "max_hit": 4,
+    "next": [
+      "IS7_RecoverClickDropdownHome",
+      "IS7_RecoverToIS7"
+    ]
+  },
+
+  "IS7_RecoverClickDropdownHome": {
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": ["is7_quickswitch_home.png"],
+                "roi": [20, 220, 160, 110],
+                "threshold": [0.78]
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "expected": ["Home"],
+                "roi": [20, 210, 160, 110]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1200,
+    "post_wait_freezes": {
+      "time": 300
+    },
+    "max_hit": 4,
+    "next": [
+      "IS7_RecoverToIS7"
+    ]
+  },
+
+  "IS7_RecoverClickBack": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": ["bf_return_btn.png"],
+        "roi": [0, 0, 160, 90],
+        "threshold": [0.80]
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {}
+    },
+    "post_delay": 1000,
+    "post_wait_freezes": {
+      "time": 300
+    },
+    "max_hit": 4,
+    "next": [
+      "IS7_RecoverToIS7"
+    ]
+  },
+
+  "IS7_RecoverDone": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    },
+    "next": []
+  }
+}
