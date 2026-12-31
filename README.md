@@ -2,8 +2,6 @@
 
 Tool tự động farm **Originium Ingots** (Prospective Investment System) trong chế độ **Integrated Strategies 7 — *The Black Flow of the Drowning Seekers*** (server **YoStarEN**) bằng **Python + MaaFramework v6 (`maafw==6.0.0`)**.
 
-Chạy trực tiếp trên **Windows (không cần WSL)** với cơ chế **tự động dò giả lập & ADB giống MAA**, **Check Screenshot giống MAA**, và có sẵn pipeline đóng gói thành **`.exe` portable**.
-
 ---
 
 ## Tính năng chính
@@ -20,26 +18,26 @@ Chạy trực tiếp trên **Windows (không cần WSL)** với cơ chế **tự
 - **Tự động tận dụng `Structural Principle` (fallback `Standard Engine`):** Hoạt động tốt cho cả tài khoản **đã mở khóa** lẫn **chưa mở khóa** mốc nâng cấp Mechanist.
 - **Tự động khôi phục & Crash Guard:**
   - Nếu bị miss-click văng sang màn hình khác hoặc bị đá ra sảnh chính lúc reset ngày (18h), tool tự đi theo luồng an toàn: `Any Screen -> QuickSwitch -> Home -> Terminal -> Integrated Strategies -> Stream Stack -> IS7`.
-  - Nếu game bị **crash / văng ra Android launcher**, tool phát hiện qua ADB và **dừng an toàn** (không tự mở lại / không tự đăng nhập lại).
+  - Nếu game bị **crash / văng ra Android launcher**, tool phát hiện qua ADB và **dừng an toàn**.
 - **Thu nhỏ giả lập vẫn farm bình thường** & tự gọi `tasker.clear_cache()` mỗi vòng chống tràn RAM khi treo vô hạn.
 
 ---
 
-## Hướng dẫn sử dụng nhanh (Windows — Không cần WSL)
+## Hướng dẫn sử dụng nhanh
 
-### Chuẩn bị trên giả lập (chỉ làm 1 lần)
+### Chuẩn bị trên giả lập
 1. Đặt độ phân giải giả lập (LDPlayer / MuMu / BlueStacks...) là **16:9 — `1280×720`** (DPI 240).
 2. Bật **ADB debugging** trong phần cài đặt giả lập (ví dụ LDPlayer: *Settings -> Other Settings -> ADB debugging -> Open local connection*).
 3. Mở game **Arknights (YoStarEN)**, vào chế độ IS7 (*The Black Flow*), đặt độ khó sẵn là **Security Clearance `MIN` (0)** (có thể đứng ở sảnh IS7 `EXPLORE` hoặc sảnh chính Home).
 
-### Cách 1: Dùng bản Release Portable `.exe` *(Khuyên dùng — 0 bước cài đặt)*
+### Cách 1: Dùng bản Release Portable `.exe`
 1. Tải **`IS7-Auto-Invest-win64.zip`** từ mục **Releases** trên GitHub và giải nén.
 2. Mở giả lập & vào game Arknights.
 3. Bấm đúp **`IS7-Auto-Invest.exe`**:
-   - Nhấn **`2`** nếu muốn chạy **Dò giả lập & Check Screenshot** (tự mở ảnh kiểm tra giống MAA).
-   - Nhấn **`Enter`** (hoặc **`1`**) để bắt đầu **Auto-Farm vô hạn** (`Ctrl+C` để dừng an toàn).
+   - Nhấn **`2`** nếu muốn chạy **Dò giả lập & Check Screenshot**.
+   - Nhấn **`Enter`** (hoặc **`1`**) để bắt đầu **Auto-Farm vô hạn** (`Ctrl+C` để dừng).
 
-### Cách 2: Tải Source code & bấm đúp `start_farm.bat` *(Chỉ 1 file duy nhất)*
+### Cách 2: Tải Source code & bấm đúp `start_farm.bat`
 1. Bấm **Code -> Download ZIP** (hoặc `git clone https://github.com/playerTuna/IS7-auto-invest.git`) và giải nén.
 2. Mở giả lập & vào game Arknights.
 3. Bấm đúp **`start_farm.bat`**:
@@ -110,21 +108,6 @@ Trên bản đồ Tầng 1 của IS7 (lưới 3 hàng × 5 cột, bước lướ
 | `floor-1-vertical-fork` | `(1, 2)` | `x ≈ 640` | `(0, 1)` (và `(1, 4)`) | Nhảy 1 bước thẳng tới `(0, 1)` |
 | `floor-1-single-exit` | `(1, 1)` | `x ≈ 539` | `(1, 3)` | Nhảy 1 bước thẳng tới `(1, 3)` |
 | `floor-1-horizontal-fork` | `(1, 0)` | `x ≈ 438` | `(1, 3)` | Nhảy 1 bước thẳng vượt tường combat tới `(1, 3)` |
-
----
-
-## Đóng gói bản Portable `.exe` (dành cho người phát triển)
-
-### Build cục bộ trên Windows PowerShell
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/build_exe.ps1
-```
-Kết quả xuất ra tại `dist\IS7-Auto-Invest\IS7-Auto-Invest.exe` và file nén sẵn `dist\IS7-Auto-Invest-win64.zip` (dạng `--onedir` để giữ `config.json` và `resource/` bên ngoài, khởi động nhanh và dễ chỉnh sửa).
-
-### Build tự động bằng GitHub Actions
-Repo đã kèm sẵn [.github/workflows/build-windows.yml](.github/workflows/build-windows.yml):
-- Vào tab **Actions -> Build Windows Portable EXE -> Run workflow** để tải artifact `.zip`.
-- Hoặc tạo tag phát hành (ví dụ `git tag v1.0.0 && git push origin v1.0.0`) để GitHub tự chạy unit test, build `IS7-Auto-Invest-win64.zip` và đính kèm thẳng lên **GitHub Releases**.
 
 ---
 
